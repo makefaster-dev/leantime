@@ -63,6 +63,7 @@ getFilesRecursive('app/Domain', '.js').forEach(file => {
         .js("./node_modules/@lottiefiles/lottie-player/dist/lottie-player.js", `public/dist/js/compiled-lottieplayer.${version}.min.js`)
         .combine([
         "./public/assets/js/app/app.js",
+        "./public/assets/js/app/core/uppyLoader.js",
         "./public/assets/js/app/core/snippets.js",
         "./public/assets/js/app/core/modals.js",
         "./public/assets/js/app/core/tableHandling.js",
@@ -97,7 +98,6 @@ getFilesRecursive('app/Domain', '.js').forEach(file => {
         "./public/assets/js/libs/slimselect.min.js",
         "./node_modules/canvas-confetti/dist/confetti.browser.js",
         "./public/assets/js/libs/jquery.nyroModal/js/jquery.nyroModal.custom.js",
-        "./public/assets/js/libs/uppy/uppy.js",
         "./node_modules/croppie/croppie.js",
         "./node_modules/packery/dist/packery.pkgd.js",
         "./node_modules/imagesloaded/imagesloaded.pkgd.js",
@@ -116,6 +116,11 @@ getFilesRecursive('app/Domain', '.js').forEach(file => {
         "./node_modules/mermaid/dist/mermaid.min.js",
         "./node_modules/marked/marked.min.js",
     ], `public/dist/js/compiled-diagram-component.${version}.min.js`)
+    // The upload library is injected on demand by core/uppyLoader.js the first
+    // time an upload UI is constructed, instead of shipping on every page.
+    .combine([
+        "./public/assets/js/libs/uppy/uppy.js",
+    ], `public/dist/js/compiled-uppy-component.${version}.min.js`)
     .combine([
         "./node_modules/ical.js/build/ical.min.js",
         "./node_modules/fullcalendar/index.global.min.js",
