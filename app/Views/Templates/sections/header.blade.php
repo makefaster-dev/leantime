@@ -56,8 +56,118 @@
 <script defer src="{!! BASE_URL !!}/dist/js/compiled-table-component.{!! $version !!}.min.js"></script>
 @endif
 @if($tpl->needsComponent('tiptap'))
-<script defer src="{!! BASE_URL !!}/dist/js/compiled-tiptap-toolbar.{!! $version !!}.min.js"></script>
-<script defer src="{!! BASE_URL !!}/dist/js/compiled-tiptap-editor.{!! $version !!}.min.js"></script>
+{{-- The editor bundles are by far the heaviest assets and most pages never
+     mount an editor without user interaction. This stub loads them on demand:
+     the first time an editor mount point exists in the DOM (page load, HTMX
+     swap, or modal open) or an init method is called for one. --}}
+<script>
+(function () {
+    var w = window;
+    w.leantime = w.leantime || {};
+    var URLS = [
+        "{!! BASE_URL !!}/dist/js/compiled-tiptap-toolbar.{!! $version !!}.min.js",
+        "{!! BASE_URL !!}/dist/js/compiled-diagram-component.{!! $version !!}.min.js",
+        "{!! BASE_URL !!}/dist/js/compiled-tiptap-editor.{!! $version !!}.min.js"
+    ];
+    var MOUNT_SEL = 'textarea.tiptapComplex, textarea.tiptapSimple, textarea.tiptapNotes, [data-tiptap-editor]';
+    var loading = null;
+    var pendingRegistrations = [];
+
+    function load() {
+        if (loading) { return loading; }
+        loading = new Promise(function (resolve, reject) {
+            (function next(i) {
+                if (i >= URLS.length) {
+                    var real = w.leantime.tiptapController;
+                    pendingRegistrations.forEach(function (r) { real[r.method].apply(real, r.args); });
+                    pendingRegistrations = [];
+                    return resolve(real);
+                }
+                var s = document.createElement('script');
+                s.src = URLS[i];
+                s.onload = function () { next(i + 1); };
+                s.onerror = reject;
+                document.head.appendChild(s);
+            })(0);
+        });
+        return loading;
+    }
+
+    // Calls an init method on the real controller once loaded. Only triggers
+    // the download when a matching mount point actually exists.
+    function scanProxy(method, selector) {
+        return function () {
+            var args = arguments;
+            var container = (args[0] && args[0].querySelectorAll) ? args[0] : document;
+            if (!container.querySelector(selector)) { return []; }
+            load().then(function (real) { real[method].apply(real, args); });
+            return [];
+        };
+    }
+
+    // Direct init on an element/selector: always load.
+    function directProxy(method) {
+        return function () {
+            var args = arguments;
+            load().then(function (real) { real[method].apply(real, args); });
+            return null;
+        };
+    }
+
+    // Registrations (from plugins) are queued without forcing a download.
+    function queueProxy(method) {
+        return function () {
+            pendingRegistrations.push({ method: method, args: arguments });
+        };
+    }
+
+    var stub = {
+        __lazyStub: true,
+        load: load,
+        registry: {
+            get: function () { return null; },
+            getById: function () { return null; },
+            destroy: function () { return false; },
+            destroyAll: function () { return 0; },
+            destroyWithin: function () { return 0; }
+        },
+        initEditors: scanProxy('initEditors', MOUNT_SEL),
+        initComplexEditor: scanProxy('initComplexEditor', 'textarea.tiptapComplex'),
+        initSimpleEditor: scanProxy('initSimpleEditor', 'textarea.tiptapSimple'),
+        initNotesEditor: scanProxy('initNotesEditor', 'textarea.tiptapNotes'),
+        initComplex: directProxy('initComplex'),
+        initSimple: directProxy('initSimple'),
+        initNotes: directProxy('initNotes'),
+        initInline: directProxy('initInline'),
+        getEditor: function () { return null; },
+        destroyAll: function () { return 0; },
+        registerExtension: queueProxy('registerExtension'),
+        registerSlashCommand: queueProxy('registerSlashCommand'),
+        registerToolbarButton: queueProxy('registerToolbarButton'),
+        getSlashCommands: function () { return new Map(); },
+        getToolbarButtons: function () { return new Map(); }
+    };
+
+    w.leantime.tiptapController = stub;
+    w.leantime.editorController = stub;
+
+    function checkForMounts(root) {
+        var scope = (root && root.querySelector) ? root : document;
+        if (scope.querySelector(MOUNT_SEL) || document.querySelector(MOUNT_SEL)) {
+            load().then(function (real) { real.initEditors(document); });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { checkForMounts(document); });
+    } else {
+        checkForMounts(document);
+    }
+    document.addEventListener('htmx:afterSwap', function (event) {
+        if (w.leantime.tiptapController.__lazyStub) { checkForMounts(event.detail && event.detail.target); }
+    });
+})();
+</script>
 @endif
 @if($tpl->needsComponent('gantt'))
 <script defer src="{!! BASE_URL !!}/dist/js/compiled-gantt-component.{!! $version !!}.min.js"></script>
