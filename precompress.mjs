@@ -3,16 +3,17 @@
  * siblings (nginx `gzip_static`) instead of recompressing every response at a
  * low level on the fly.
  *
- * Walks public/dist and writes a `.gz` (zlib level 9) sibling for every
- * compressible asset that actually shrinks. Runs as part of `make build`
- * after the webpack build.
+ * Walks public/dist and writes `.gz` (zlib level 9) and `.br` (brotli
+ * quality 11) siblings for every compressible asset that actually shrinks.
+ * Runs as part of `make build` after the webpack build.
  */
 import { promises as fs } from "node:fs";
 import { extname, join } from "node:path";
-import { gzip, constants } from "node:zlib";
+import { gzip, brotliCompress, constants } from "node:zlib";
 import { promisify } from "node:util";
 
 const gzipAsync = promisify(gzip);
+const brotliAsync = promisify(brotliCompress);
 
 const ROOT = new URL("./public/dist", import.meta.url).pathname;
 const COMPRESSIBLE = new Set([
@@ -39,6 +40,13 @@ for await (const path of walk(ROOT)) {
   // Only keep siblings that meaningfully shrink, mirroring what a server would do.
   if (compressed.length >= source.length * 0.95) continue;
   await fs.writeFile(`${path}.gz`, compressed);
+  const brotli = await brotliAsync(source, {
+    params: {
+      [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY,
+      [constants.BROTLI_PARAM_SIZE_HINT]: source.length,
+    },
+  });
+  await fs.writeFile(`${path}.br`, brotli);
   files += 1;
   saved += source.length - compressed.length;
 }

@@ -55,6 +55,7 @@ FROM --platform=$TARGETPLATFORM php:8.3-fpm-alpine
 RUN apk add --no-cache \
     tini \
     nginx \
+    nginx-mod-http-brotli \
     mysql-client \
     openssl \
     supervisor \
