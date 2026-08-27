@@ -109,9 +109,13 @@ getFilesRecursive('app/Domain', '.js').forEach(file => {
         "./node_modules/leader-line/leader-line.min.js",
         "./public/assets/js/libs/simple-color-picker-master/jquery.simple-color-picker.js",
         "./public/assets/js/libs/emojipicker/vanillaEmojiPicker.js",
+    ], `public/dist/js/compiled-global-component.${version}.min.js`)
+    // Diagram/markdown rendering is only consumed by the rich-text editor,
+    // so it ships with the on-demand editor chain instead of the boot bundle.
+    .combine([
         "./node_modules/mermaid/dist/mermaid.min.js",
         "./node_modules/marked/marked.min.js",
-    ], `public/dist/js/compiled-global-component.${version}.min.js`)
+    ], `public/dist/js/compiled-diagram-component.${version}.min.js`)
     .combine([
         "./node_modules/ical.js/build/ical.min.js",
         "./node_modules/fullcalendar/index.global.min.js",

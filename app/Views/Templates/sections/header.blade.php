@@ -66,6 +66,7 @@
     w.leantime = w.leantime || {};
     var URLS = [
         "{!! BASE_URL !!}/dist/js/compiled-tiptap-toolbar.{!! $version !!}.min.js",
+        "{!! BASE_URL !!}/dist/js/compiled-diagram-component.{!! $version !!}.min.js",
         "{!! BASE_URL !!}/dist/js/compiled-tiptap-editor.{!! $version !!}.min.js"
     ];
     var MOUNT_SEL = 'textarea.tiptapComplex, textarea.tiptapSimple, textarea.tiptapNotes, [data-tiptap-editor]';
