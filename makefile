@@ -18,6 +18,7 @@ install-deps:
 build: install-deps clear-cache
 	npx mix --production
 	node generateBlocklist.mjs
+	node precompress.mjs
 
 build-dev: install-deps-dev clear-cache
 	npx mix
